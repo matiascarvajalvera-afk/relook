@@ -13,6 +13,7 @@ from app.database import Base
 
 if TYPE_CHECKING:
     from app.models.family import Family
+    from app.models.inspiration import Inspiration
     from app.models.item import ClothingItem
     from app.models.learning import UserLearningProfile
     from app.models.notification import NotificationSettings
@@ -67,6 +68,9 @@ class User(Base):
     )
     clothing_items: Mapped[list["ClothingItem"]] = relationship(
         "ClothingItem", back_populates="user", cascade="all, delete-orphan"
+    )
+    inspirations: Mapped[list["Inspiration"]] = relationship(
+        "Inspiration", back_populates="user", cascade="all, delete-orphan"
     )
     outfits: Mapped[list["Outfit"]] = relationship(
         "Outfit", back_populates="user", cascade="all, delete-orphan"

@@ -353,3 +353,72 @@ export interface GeneratePairingsResponse {
   generated: number;
   pairings: Pairing[];
 }
+
+// Inspiration types (Recreate-the-Look feature)
+export type InspirationStatus = 'pending' | 'processing' | 'ready' | 'failed';
+export type SourcePlatform = 'instagram' | 'tiktok' | 'pinterest' | 'other';
+
+export interface InspirationGarment {
+  id: string;
+  position?: number;
+  type: string;
+  subtype?: string;
+  primary_color?: string;
+  colors: string[];
+  pattern?: string;
+  material?: string;
+  style?: string[];
+  formality?: string;
+  description?: string;
+}
+
+export interface Inspiration {
+  id: string;
+  source_url?: string;
+  source_platform?: SourcePlatform;
+  image_path?: string;
+  thumbnail_path?: string;
+  medium_path?: string;
+  image_url?: string;
+  thumbnail_url?: string;
+  medium_url?: string;
+  status: InspirationStatus;
+  ai_processed?: boolean;
+  ai_confidence?: number;
+  garments?: InspirationGarment[];
+  created_at: string;
+  updated_at?: string;
+}
+
+export interface InspirationListResponse {
+  inspirations: Inspiration[];
+  total: number;
+  page: number;
+  page_size: number;
+  has_more: boolean;
+}
+
+// Slim wardrobe item shape returned inside match results (mirrors SourceItem)
+export interface MatchedItem {
+  id: string;
+  type: string;
+  subtype?: string;
+  name?: string;
+  primary_color?: string;
+  colors?: string[];
+  image_path?: string;
+  thumbnail_path?: string;
+  image_url?: string;
+  thumbnail_url?: string;
+}
+
+export interface GarmentMatch {
+  item: MatchedItem;
+  score: number;
+}
+
+export interface GarmentMatchGroup {
+  garment: InspirationGarment;
+  matches: GarmentMatch[];
+  gap: boolean;
+}

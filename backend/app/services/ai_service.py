@@ -44,8 +44,31 @@ class ClothingTags(BaseModel):
     raw_response: str | None = None
 
 
+class DetectedGarment(BaseModel):
+    """A single garment detected in a full-outfit inspiration photo."""
+
+    type: str = "unknown"
+    subtype: str | None = None
+    primary_color: str | None = None
+    colors: list[str] = []
+    pattern: str | None = None
+    material: str | None = None
+    style: list[str] = []
+    formality: str | None = None
+    description: str | None = None
+    confidence: float = 0.0
+
+
+class OutfitAnalysis(BaseModel):
+    """Result of analyzing a full outfit photo."""
+
+    garments: list[DetectedGarment] = []
+    raw_response: str | None = None
+
+
 TAGGING_PROMPT = load_prompt("clothing_analysis")
 DESCRIPTION_PROMPT = load_prompt("clothing_description")
+INSPIRATION_PROMPT = load_prompt("inspiration_analysis")
 
 # Valid values for validation
 VALID_TYPES = {
@@ -147,6 +170,83 @@ VALID_STYLES = {
 }
 VALID_SEASONS = {"spring", "summer", "fall", "winter", "all-season"}
 
+COLOR_ALIASES: dict[str, str] = {
+    "grey": "gray",
+    "light grey": "gray",
+    "light gray": "gray",
+    "dark grey": "gray",
+    "dark gray": "gray",
+    "off-white": "cream",
+    "ivory": "cream",
+    "wine": "burgundy",
+    "maroon": "burgundy",
+    "forest green": "green",
+    "dark blue": "navy",
+    "royal blue": "blue",
+    "sky blue": "light-blue",
+    "baby blue": "light-blue",
+    "camel": "tan",
+    "khaki": "tan",
+    "rust": "orange",
+    "coral": "pink",
+    "rose": "pink",
+    "mauve": "purple",
+    "lavender": "purple",
+    "mustard": "yellow",
+    "gold": "yellow",
+    "silver": "gray",
+    "charcoal": "gray",
+}
+
+
+def extract_json(text: str) -> dict | list | None:
+    """Extract a JSON object from raw model output (plain, fenced, or embedded)."""
+    try:
+        return json.loads(text.strip())
+    except json.JSONDecodeError:
+        pass
+
+    json_match = re.search(r"```(?:json)?\s*([\s\S]*?)\s*```", text)
+    if json_match:
+        try:
+            return json.loads(json_match.group(1))
+        except json.JSONDecodeError:
+            pass
+
+    start_idx = text.find("{")
+    if start_idx != -1:
+        brace_count = 0
+        for i, char in enumerate(text[start_idx:], start_idx):
+            if char == "{":
+                brace_count += 1
+            elif char == "}":
+                brace_count -= 1
+                if brace_count == 0:
+                    json_str = text[start_idx : i + 1]
+                    try:
+                        return json.loads(json_str)
+                    except json.JSONDecodeError:
+                        break
+    return None
+
+
+def validate_value(value: str | None, valid_set: set) -> str | None:
+    if value is None or not isinstance(value, str):
+        return None
+    value_lower = value.lower().strip()
+    if value_lower in valid_set:
+        return value_lower
+    alias = COLOR_ALIASES.get(value_lower)
+    if alias and alias in valid_set:
+        return alias
+    return None
+
+
+def validate_list(values: list, valid_set: set) -> list:
+    if not values:
+        return []
+    return [v.lower().strip() for v in values if v and v.lower().strip() in valid_set]
+
 
 def compute_tag_completeness(tags: "ClothingTags") -> float:
     score = 0.0
@@ -165,6 +265,25 @@ def compute_tag_completeness(tags: "ClothingTags") -> float:
     if tags.style:
         score += 0.05
     if tags.colors:
+        score += 0.05
+    return round(score, 2)
+
+
+def compute_garment_completeness(garment: "DetectedGarment") -> float:
+    score = 0.0
+    if garment.type and garment.type != "unknown":
+        score += 0.25
+    if garment.primary_color:
+        score += 0.20
+    if garment.pattern:
+        score += 0.15
+    if garment.formality:
+        score += 0.15
+    if garment.material:
+        score += 0.10
+    if garment.style:
+        score += 0.10
+    if garment.colors:
         score += 0.05
     return round(score, 2)
 
@@ -333,79 +452,6 @@ class AIService:
             return base64.b64encode(buffer.read()).decode("utf-8")
 
     def _parse_tags_from_response(self, response_text: str) -> ClothingTags:
-        def extract_json(text: str) -> dict | None:
-            try:
-                return json.loads(text.strip())
-            except json.JSONDecodeError:
-                pass
-
-            json_match = re.search(r"```(?:json)?\s*([\s\S]*?)\s*```", text)
-            if json_match:
-                try:
-                    return json.loads(json_match.group(1))
-                except json.JSONDecodeError:
-                    pass
-
-            start_idx = text.find("{")
-            if start_idx != -1:
-                brace_count = 0
-                for i, char in enumerate(text[start_idx:], start_idx):
-                    if char == "{":
-                        brace_count += 1
-                    elif char == "}":
-                        brace_count -= 1
-                        if brace_count == 0:
-                            json_str = text[start_idx : i + 1]
-                            try:
-                                return json.loads(json_str)
-                            except json.JSONDecodeError:
-                                break
-            return None
-
-        COLOR_ALIASES: dict[str, str] = {
-            "grey": "gray",
-            "light grey": "gray",
-            "light gray": "gray",
-            "dark grey": "gray",
-            "dark gray": "gray",
-            "off-white": "cream",
-            "ivory": "cream",
-            "wine": "burgundy",
-            "maroon": "burgundy",
-            "forest green": "green",
-            "dark blue": "navy",
-            "royal blue": "blue",
-            "sky blue": "light-blue",
-            "baby blue": "light-blue",
-            "camel": "tan",
-            "khaki": "tan",
-            "rust": "orange",
-            "coral": "pink",
-            "rose": "pink",
-            "mauve": "purple",
-            "lavender": "purple",
-            "mustard": "yellow",
-            "gold": "yellow",
-            "silver": "gray",
-            "charcoal": "gray",
-        }
-
-        def validate_value(value: str | None, valid_set: set) -> str | None:
-            if value is None:
-                return None
-            value_lower = value.lower().strip()
-            if value_lower in valid_set:
-                return value_lower
-            alias = COLOR_ALIASES.get(value_lower)
-            if alias and alias in valid_set:
-                return alias
-            return None
-
-        def validate_list(values: list, valid_set: set) -> list:
-            if not values:
-                return []
-            return [v.lower().strip() for v in values if v and v.lower().strip() in valid_set]
-
         data = extract_json(response_text)
         if not data:
             logger.warning(f"Could not parse JSON from AI response: {response_text[:200]}")
@@ -557,6 +603,73 @@ class AIService:
             raise last_error
 
         return tags
+
+    def _parse_garments_from_response(self, response_text: str) -> list[DetectedGarment]:
+        """Parse a garments-list JSON response from the inspiration analysis prompt."""
+        data = extract_json(response_text)
+        if data is None:
+            logger.warning(f"Could not parse JSON from outfit response: {response_text[:200]}")
+            return []
+
+        if isinstance(data, dict):
+            raw_garments = data.get("garments", [])
+        elif isinstance(data, list):
+            raw_garments = data
+        else:
+            raw_garments = []
+
+        garments: list[DetectedGarment] = []
+        for entry in raw_garments:
+            if not isinstance(entry, dict):
+                continue
+
+            garment = DetectedGarment()
+            garment_type = validate_value(entry.get("type"), VALID_TYPES)
+            if not garment_type:
+                # A garment without a recognized type can't be matched — skip it
+                continue
+            garment.type = garment_type
+            garment.subtype = entry.get("subtype") if entry.get("subtype") else None
+            garment.primary_color = validate_value(entry.get("primary_color"), VALID_COLORS)
+            garment.colors = validate_list(entry.get("colors", []), VALID_COLORS)
+            garment.pattern = validate_value(entry.get("pattern"), VALID_PATTERNS)
+            garment.material = validate_value(entry.get("material"), VALID_MATERIALS)
+            garment.style = validate_list(entry.get("style", []), VALID_STYLES)
+            garment.formality = validate_value(entry.get("formality"), VALID_FORMALITY)
+            description = entry.get("description")
+            garment.description = description.strip() if isinstance(description, str) else None
+            garment.confidence = compute_garment_completeness(garment)
+            garments.append(garment)
+
+        logger.info(f"Parsed {len(garments)} garments from outfit response")
+        return garments
+
+    async def analyze_outfit_image(self, image_path: str | Path) -> OutfitAnalysis:
+        """Analyze a full outfit photo and return the detected garments."""
+        image_base64 = self._preprocess_image(image_path)
+
+        # System/user separation for injection protection
+        messages = [
+            {"role": "system", "content": INSPIRATION_PROMPT},
+            {
+                "role": "user",
+                "content": [
+                    {
+                        "type": "image_url",
+                        "image_url": {"url": f"data:image/jpeg;base64,{image_base64}"},
+                    },
+                ],
+            },
+        ]
+
+        content, err, _ = await self._call_with_fallback(messages, "outfit analysis")
+        if content is None:
+            if err:
+                raise err
+            raise RuntimeError("Failed to analyze outfit - no endpoints available")
+
+        garments = self._parse_garments_from_response(content)
+        return OutfitAnalysis(garments=garments, raw_response=content)
 
     async def check_health(self) -> dict:
         """Check health of all configured AI endpoints."""

@@ -8,6 +8,7 @@ from app.config import get_settings
 from app.models.item import ClothingItem, ItemStatus
 from app.services.ai_service import AIService
 from app.workers.db import close_db, get_db_session, init_db
+from app.workers.inspiration_analysis import analyze_inspiration_image
 from app.workers.notifications import (
     check_scheduled_notifications,
     check_wash_reminders,
@@ -62,6 +63,7 @@ async def shutdown(ctx: dict) -> None:
 class WorkerSettings:
     functions = [
         tag_item_image,
+        analyze_inspiration_image,
         send_notification,
         retry_failed_notifications,
         check_scheduled_notifications,

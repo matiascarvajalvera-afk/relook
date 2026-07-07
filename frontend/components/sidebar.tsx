@@ -5,6 +5,7 @@ import { usePathname } from 'next/navigation';
 import {
   Home,
   Shirt,
+  Lightbulb,
   Sparkles,
   Layers,
   LayoutGrid,
@@ -21,6 +22,7 @@ import { cn } from '@/lib/utils';
 const navigation = [
   { name: 'Dashboard', href: '/dashboard', icon: Home },
   { name: 'Wardrobe', href: '/dashboard/wardrobe', icon: Shirt },
+  { name: 'Inspirations', href: '/dashboard/inspirations', icon: Lightbulb },
   { name: 'Suggest Outfit', href: '/dashboard/suggest', icon: Sparkles },
   { name: 'Outfits', href: '/dashboard/outfits', icon: LayoutGrid },
   { name: 'Pairings', href: '/dashboard/pairings', icon: Layers },

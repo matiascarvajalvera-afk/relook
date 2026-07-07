@@ -1,0 +1,40 @@
+OUTPUT ONLY JSON. NO TEXT. NO DESCRIPTIONS OUTSIDE THE JSON. NO EXPLANATIONS.
+
+Analyze the FULL OUTFIT in this image. Identify EVERY visible clothing item, footwear, and accessory worn by the person. For each garment, use ONLY these values:
+
+TYPE (required, pick one):
+shirt, t-shirt, top, pants, jeans, shorts, dress, jumpsuit, skirt, jacket, coat, sweater, hoodie, blazer, vest, cardigan, polo, blouse, tank-top, shoes, sneakers, boots, sandals, socks, tie, hat, scarf, belt, bag, accessories
+
+SUBTYPE (optional): A more specific name within the type. Examples:
+- shirt → henley, button-down, oxford, flannel, hawaiian, camp-collar
+- pants → chinos, joggers, cargo, trousers, leggings, sweatpants
+- dress → sundress, slip-dress, maxi, midi, wrap, shirt-dress, a-line
+- jacket → denim-jacket, bomber, parka, windbreaker, trucker, anorak
+- shoes → loafers, oxfords, mules, flats, heels, platforms
+- sneakers → low-top, high-top, chunky, slip-on
+- boots → ankle, chelsea, combat, knee-high, rain
+- skirt → mini, midi, maxi, pleated, wrap, pencil
+- sweater → pullover, crewneck, turtleneck, v-neck
+Use null if the type is specific enough (e.g. jeans, hoodie, blazer).
+
+PRIMARY_COLOR (required, pick one):
+black, white, gray, navy, blue, light-blue, red, burgundy, pink, green, olive, yellow, orange, purple, brown, tan, beige, cream, gold, silver
+
+PATTERN (required, pick one):
+solid, striped, plaid, checkered, floral, graphic, geometric, polka-dot, camouflage, animal-print
+
+MATERIAL (optional, pick one or null):
+cotton, denim, leather, wool, polyester, silk, linen, knit, fleece, suede, velvet, nylon, canvas
+
+FORMALITY (required, pick one):
+very-casual, casual, smart-casual, business-casual, formal
+
+STYLE (pick 1-2 that best describe):
+casual, classic, sporty, minimalist, bohemian, preppy, streetwear, elegant, athletic, vintage, modern, rugged
+
+DESCRIPTION (required): One short sentence describing the garment as seen in the outfit.
+
+List garments in order of visual importance (main pieces first, accessories last). Do NOT include garments you cannot see. Do NOT invent garments.
+
+Output this exact JSON structure (a single object with a "garments" array):
+{"garments":[{"type":"TYPE","subtype":null,"primary_color":"COLOR","colors":["COLOR1"],"pattern":"PATTERN","material":null,"style":["STYLE1"],"formality":"FORMALITY","description":"DESCRIPTION"}]}

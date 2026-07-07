@@ -1,4 +1,5 @@
 from app.models.family import Family, FamilyInvite
+from app.models.inspiration import Inspiration, InspirationGarment
 from app.models.item import ClothingItem, ItemHistory, ItemImage, WashHistory
 from app.models.learning import (
     ItemPairScore,
@@ -24,6 +25,8 @@ __all__ = [
     "NotificationSettings",
     "Schedule",
     "ClothingItem",
+    "Inspiration",
+    "InspirationGarment",
     "ItemHistory",
     "ItemImage",
     "WashHistory",

@@ -2,10 +2,17 @@
   <img src="./frontend/public/logo.svg" alt="wardrowbe" width="120" height="120">
 </p>
 
-<h1 align="center">wardrowbe</h1>
+<h1 align="center">relook</h1>
 
 <p align="center">
-  Put your wardrobe in rows. Snap. Organize. Wear.
+  Recreate the looks you love — with the clothes you already own.
+</p>
+<p align="center">
+  <b>relook</b> is a fork of <a href="https://github.com/Anyesh/wardrowbe">wardrowbe</a> that adds an
+  inspiration→closet matching loop: save outfit inspiration from Instagram, TikTok, or Pinterest
+  (via share sheet or screenshot — no scraping), let AI detect each garment, and see which pieces
+  from your own wardrobe recreate the look. See
+  <a href="./docs/inspiration-match-plan.md">docs/inspiration-match-plan.md</a>.
 </p>
 <p align="center">
   <a href="https://claude.ai/code"><img src="https://img.shields.io/badge/Built%20with%20Claude%20Code-D97757?style=for-the-badge&logo=claude&logoColor=white" alt="Built with Claude Code"></a>
